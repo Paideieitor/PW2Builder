@@ -24,8 +24,13 @@ vector<pair<string, string>> installLog = vector<pair<string, string>>();
 #define ARRAY_COUNT(arr) sizeof(arr) / sizeof(arr[0])
 
 #define NULL_CHARS string(" \n\t\"")
-#define SEPARATOR '\\'
-#define NOT_SEPARATOR '/'
+#ifdef _WIN32
+    #define SEPARATOR '\\'
+    #define NOT_SEPARATOR '/'
+#else
+    #define SEPARATOR '/'
+    #define NOT_SEPARATOR '\\'
+#endif
 
 #define PATH_FORMAT(path) (string("\"") + path + string("\""))
 
@@ -41,23 +46,31 @@ vector<pair<string, string>> installLog = vector<pair<string, string>>();
 
 #define ESDB_DIR PathConcat(mainDir, "ESDB.yml")
 
-#define CTRMAP_DIR "%CTRMAP_DIR%"
-#define ARM_NONE_EABI_DIR "%ARM_NONE_EABI_DIR%"
-#define JAVA_DIR "%JAVA_DIR%"
+#ifdef _WIN32
+    #define CTRMAP_DIR "%CTRMAP_DIR%"
+    #define ARM_NONE_EABI_DIR "%ARM_NONE_EABI_DIR%"
+    #define JAVA_DIR "%JAVA_DIR%"
+#else
+    #define CTRMAP_DIR "${CTRMAP_DIR}"
+    #define ARM_NONE_EABI_DIR "${ARM_NONE_EABI_DIR}"
+    #define JAVA_DIR "${JAVA_DIR}"
+#endif
 
 #define SWAN_DIR "swan"
 #define EXTLIB_DIR "ExtLib"
-#define NK_DIR "NitroKernel\\include"
-#define LIBRPM_DIR "libRPM\\include"
+#define NK_DIR PathConcat("NitroKernel", "include")
+#define LIBRPM_DIR PathConcat("libRPM", "include")
 
-#define PROJECT_ASSETS_DIR(projectDir) string(projectDir) + "vfs\\data"
+#define PROJECT_ASSETS_DIR(projectDir) string(projectDir) + PathConcat("vfs", "data")
 #define PROJECT_PATCH_DIR(projectDir) PathConcat(PROJECT_ASSETS_DIR(projectDir), "patches")
 #define PROJECT_LIB_DIR(projectDir) PathConcat(PROJECT_ASSETS_DIR(projectDir), "lib")
 
 #ifdef _WIN32
-#define SCRIPT_TERMINATION ".bat"
+    #define SCRIPT_TERMINATION ".bat"
+    #define SCRIPT_RUN(script) system(PATH_FORMAT(script).c_str());
 #else
-#define SCRIPT_TERMINATION ".sh"
+    #define SCRIPT_TERMINATION ".sh"
+    #define SCRIPT_RUN(script) system((string("chmod +x ") + PATH_FORMAT(script)).c_str()); system(PATH_FORMAT(script).c_str());
 #endif
 #define SCRIPT_PATH(script) PathConcat(BUILD_DIR, string(script) + SCRIPT_TERMINATION)
 
@@ -87,7 +100,13 @@ vector<pair<string, string>> installLog = vector<pair<string, string>>();
 #define BUILD_SETTINGS_FILE "buildSettings.txt"
 #define BUILD_SETTINGS_PATH PathConcat(BUILDER_DIR, BUILD_SETTINGS_FILE)
 #define BUILD_SETTINGS_MAX_SIZE 8192
-#define BUILD_SETTINGS_PROJECT_DIR "SET PROJECT_DIR="
+#define BUILD_SETTINGS_PROJECT_DIR "PROJECT_DIR="
+#ifdef _WIN32
+    #define BUILD_SETTINGS "@ECHO OFF\nREM - All the paths in this file must end in the folder separator character (\\ on Windows)\nREM - If any of this paths are part of the Enviroment Variables you can just leave them empty\n\nSET PROJECT_DIR=\nSET CTRMAP_DIR=\nSET ARM_NONE_EABI_DIR=\nSET JAVA_DIR="
+#else
+    #define BUILD_SETTINGS "#!/usr/bin/env bash\n\n#All the paths in this file must end in the folder separator character (/ on Linux)\n#If any of this paths are part of the Enviroment Variables you can just leave them empty\n\nPROJECT_DIR=\nCTRMAP_DIR=\nARM_NONE_EABI_DIR=\nJAVA_DIR="
+#endif
+
 #define BUILD_INSTALL_LOG_PATH PathConcat(BUILDER_DIR, "install.log")
 
 #define SETTINGS_NAME "settings.h"
@@ -204,7 +223,7 @@ bool PathRemove(const string& path)
 	std::error_code ec;
 	if (!filesystem::remove_all(path, ec))
 	{
-		printf_s("Error removing path %s (%s)\n", path.c_str(), ec.message().c_str());
+		printf("Error removing path %s (%s)\n", path.c_str(), ec.message().c_str());
 		return false;
 	}
 	return true;
@@ -229,13 +248,12 @@ bool FileCompare(const string& input, const string& output)
 	if (size == 0 || size != filesystem::file_size(output, ec))
 		return false;
 
-	FILE* inputFile = nullptr;
-	fopen_s(&inputFile, input.c_str(), "rb");
+	FILE* inputFile = fopen(input.c_str(), "rb");
 	if (!inputFile)
 		return false;
 
 	char* data = new char[size * 2];
-	if (fread_s(data, size, sizeof(char), size, inputFile) != size)
+	if (fread(data, sizeof(char), size, inputFile) != size)
 	{
 		delete[] data;
 		fclose(inputFile);
@@ -243,14 +261,13 @@ bool FileCompare(const string& input, const string& output)
 	}
 	fclose(inputFile);
 
-	FILE* outputFile = nullptr;
-	fopen_s(&outputFile, output.c_str(), "rb");
+	FILE* outputFile = fopen(output.c_str(), "rb");
 	if (!outputFile)
 	{
 		delete[] data;
 		return false;
 	}
-	if (fread_s(data + size, size, sizeof(char), size, outputFile) != size)
+	if (fread(data + size, sizeof(char), size, outputFile) != size)
 	{
 		delete[] data;
 		fclose(outputFile);
@@ -278,7 +295,7 @@ bool FileCopy(const string& source, const string& dest)
 	std::error_code ec;
 	if (!filesystem::copy_file(source, dest, filesystem::copy_options::overwrite_existing, ec))
 	{
-		printf_s("Error copying file %s to %s (%s)\n", source.c_str(), dest.c_str(), ec.message().c_str());
+		printf("Error copying file %s to %s (%s)\n", source.c_str(), dest.c_str(), ec.message().c_str());
 		return false;
 	}
 	return true;
@@ -310,7 +327,7 @@ bool FolderCreate(const string& path)
 	std::error_code ec;
 	if (!filesystem::create_directories(path, ec))
 	{
-		printf_s("Error creating directory %s (%s)\n", path.c_str(), ec.message().c_str());
+		printf("Error creating directory %s (%s)\n", path.c_str(), ec.message().c_str());
 		return false;
 	}
 	return true;
@@ -318,12 +335,11 @@ bool FolderCreate(const string& path)
 
 string AddScriptSettings(const string& path, string& buildScript)
 {
-	FILE* file = nullptr;
-	fopen_s(&file, path.c_str(), "r");
+	FILE* file = fopen(path.c_str(), "r");
 	if (!file)
 	{
-		printf_s("Couldn't open %s\n", path.c_str());
-		printf_s("	Error opening build settings file\n");
+		printf("Couldn't open %s\n", path.c_str());
+		printf("	Error opening build settings file\n");
 		return string();
 	}
 
@@ -333,8 +349,8 @@ string AddScriptSettings(const string& path, string& buildScript)
 	size_t read = fread(buffer, sizeof(char), BUILD_SETTINGS_MAX_SIZE, file);
 	if (!read)
 	{
-		printf_s("Couldn't read %s\n", path.c_str());
-		printf_s("	Error reading build settings file\n");
+		printf("Couldn't read %s\n", path.c_str());
+		printf("	Error reading build settings file\n");
 		fclose(file);
 		return string();
 	}
@@ -347,9 +363,9 @@ string AddScriptSettings(const string& path, string& buildScript)
 	size_t start = buildScript.find(BUILD_SETTINGS_PROJECT_DIR);
 	if (start == string::npos)
 	{
-		printf_s("Couldn't read %s\n", path.c_str());
-		printf_s("	Project Directory variable missing!\n");
-		printf_s("	%sAdd the path to your CTRMap project HERE\n", BUILD_SETTINGS_PROJECT_DIR);
+		printf("Couldn't read %s\n", path.c_str());
+		printf("	Project Directory variable missing!\n");
+		printf("	%sAdd the path to your CTRMap project HERE\n", BUILD_SETTINGS_PROJECT_DIR);
 		return string();
 	}
 	start += sizeof(BUILD_SETTINGS_PROJECT_DIR) - 1;
@@ -359,19 +375,18 @@ string AddScriptSettings(const string& path, string& buildScript)
 }
 bool CreateScript(const string& path, const string& buildScript)
 {
-	FILE* file = nullptr;
-	fopen_s(&file, path.c_str(), "w");
+	FILE* file = fopen(path.c_str(), "w");
 	if (!file)
 	{
-		printf_s("Couldn't create script %s\n", path.c_str());
-		printf_s("	Error opening file\n");
+		printf("Couldn't create script %s\n", path.c_str());
+		printf("	Error opening file\n");
 		return false;
 	}
 
 	if (fwrite(buildScript.c_str(), sizeof(char), buildScript.size(), file) != buildScript.size())
 	{
-		printf_s("Couldn't create script %s\n", path.c_str());
-		printf_s("	Error writing file\n");
+		printf("Couldn't create script %s\n", path.c_str());
+		printf("	Error writing file\n");
 		fclose(file);
 		return false;
 	}
@@ -382,7 +397,7 @@ bool CreateScript(const string& path, const string& buildScript)
 
 string ProcompileDataFile(const string& path)
 {
-	string buildScript = "@ECHO OFF\n";
+    string buildScript;
 	string projectDir = AddScriptSettings(BUILD_SETTINGS_PATH, buildScript);
 	if (projectDir.empty())
 		return string();
@@ -401,7 +416,7 @@ string ProcompileDataFile(const string& path)
 	string script = SCRIPT_PATH(name);
 	if (!CreateScript(script, buildScript))
 		return string();
-	system((PATH_FORMAT(script)).c_str());
+    SCRIPT_RUN(script);
 
 	return output;
 }
@@ -417,7 +432,6 @@ void CleanLine(string& line)
 		++end;
 
 	line = line.substr(start, end - start);
-	int i = 0;
 }
 bool LoadDataFile(const string& path, vector<string>& data)
 {
@@ -426,12 +440,11 @@ bool LoadDataFile(const string& path, vector<string>& data)
 		return false;
 		
 
-	FILE* file = nullptr;
-	fopen_s(&file, precompiled.c_str(), "r");
+	FILE* file = fopen(precompiled.c_str(), "r");
 	if (!file)
 	{
-		printf_s("Couldn't open %s\n", precompiled.c_str());
-		printf_s("	Error opening whitelist file\n");
+		printf("Couldn't open %s\n", precompiled.c_str());
+		printf("	Error opening whitelist file\n");
 		return false;
 	}
 
@@ -443,6 +456,7 @@ bool LoadDataFile(const string& path, vector<string>& data)
 		{
 			string line(lineData);
 			CleanLine(line);
+            PathCorrectSeparator(line);
 			if (!line.empty())
 			{
 				size_t groupIdx = line.find(SETTINGS_GROUP_KEYWORD);
@@ -466,7 +480,7 @@ bool LoadDataFile(const string& path, vector<string>& data)
 						int start = stoi(startPath);
 						int end = stoi(endPath);
 
-						for (start; start <= end; ++start)
+						for (; start <= end; ++start)
 							data.push_back(groupPath + to_string(start));
 					}
 				}
@@ -495,8 +509,7 @@ bool FindData(bool condition, const string& dataName, vector<string> data)
 
 void LoadInstallLog(const string& path)
 {
-	FILE* file = nullptr;
-	fopen_s(&file, path.c_str(), "r");
+	FILE* file = fopen(path.c_str(), "r");
 	if (!file)
 		return;
 
@@ -526,12 +539,11 @@ void LoadInstallLog(const string& path)
 }
 void SaveInstallLog(const string& path)
 {
-	FILE* file = nullptr;
-	fopen_s(&file, path.c_str(), "w");
+	FILE* file = fopen(path.c_str(), "w");
 	if (!file)
 	{
-		printf_s("Couldn't save install log %s\n", path.c_str());
-		printf_s("	Error opening file\n");
+		printf("Couldn't save install log %s\n", path.c_str());
+		printf("	Error opening file\n");
 		return;
 	}
 
@@ -569,22 +581,22 @@ bool GetFolderCompilationData(const string& path, CompileStructure& data)
 {
 	if (!filesystem::exists(path))
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("    Folder doesn't exist\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("    Folder doesn't exist\n");
 		return false;
 	}
 
 	if (!filesystem::is_directory(path))
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("    Path is not a folder\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("    Path is not a folder\n");
 		return false;
 	}
 
 	vector<string> directoryEntries = FolderGetList(path);
 	if (!directoryEntries.size())
 	{
-		printf_s("No compilable data found in %s!\n", path.c_str());
+		printf("No compilable data found in %s!\n", path.c_str());
 		return false;
 	}
 	
@@ -607,8 +619,8 @@ bool GetFolderCompilationData(const string& path, CompileStructure& data)
 
 	if (data.objects.empty())
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("    No compilable files in folder\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("    No compilable files in folder\n");
 
 		data = CompileStructure();
 		return false;
@@ -617,8 +629,8 @@ bool GetFolderCompilationData(const string& path, CompileStructure& data)
 	data.name = PathGetLast(path);
 	if (data.name.empty())
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("    Could not resolve the output name\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("    Could not resolve the output name\n");
 
 		data = CompileStructure();
 		return false;
@@ -630,8 +642,8 @@ bool GetFileCompilationData(const string& path, CompileObject& object)
 {
 	if (filesystem::is_directory(path))
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("	Path is not a file\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("	Path is not a file\n");
 		return false;
 	}
 
@@ -644,8 +656,8 @@ bool GetFileCompilationData(const string& path, CompileObject& object)
 	object.name = PathGetLastName(path);
 	if (object.name.empty())
 	{
-		printf_s("Couldn't Compile %s\n", path.c_str());
-		printf_s("	Couldn't resolve name\n");
+		printf("Couldn't Compile %s\n", path.c_str());
+		printf("	Couldn't resolve name\n");
 
 		object = CompileObject();
 		return false;
@@ -659,7 +671,7 @@ bool GetPatchesCompilationData(const string& path, vector<CompileStructure>& pat
 	vector<string> patchNames = FolderGetList(path);
 	if (patchNames.empty())
 	{
-		printf_s("No patches to compile\n");
+		printf("No patches to compile\n");
 		return false;
 	}
 
@@ -674,7 +686,7 @@ bool GetPatchesCompilationData(const string& path, vector<CompileStructure>& pat
 	}
 	if (patches.empty())
 	{
-		printf_s("No compilable data was found in any patch\n");
+		printf("No compilable data was found in any patch\n");
 		return false;
 	}
 
@@ -730,6 +742,8 @@ OutputObject CompileCompObject(const string& path, const CompileObject& object, 
 			break;
 		case ARM:
 			break;
+        default:
+            printf("Unknown file type: %s\n", object.name.c_str());
 		}
 		command += COMPILE_INCLUDE(mainDir);
 		command += COMPILE_OUTPUT(output);
@@ -762,7 +776,7 @@ OutputObject CompileCompStruct(const string& path, const CompileStructure& struc
 	}
 	if (compiled.empty())
 	{
-		printf_s("%s has no compilable objects\n", structure.name.c_str());
+		printf("%s has no compilable objects\n", structure.name.c_str());
 		return OutputObject();
 	}
 
@@ -825,7 +839,7 @@ bool BuildPatches(const string& path, const vector<CompileStructure>& patches, c
 	if (!global.objects.empty())
 		globalOut = CompileCompStruct(BUILD_DIR, global, buildScript, nullptr);
 	else
-		printf_s("No globals to compile!\n");
+		printf("No globals to compile!\n");
 
 	vector<OutputObject> patchesOut;
 	unsigned int upToDate = 0;
@@ -840,7 +854,7 @@ bool BuildPatches(const string& path, const vector<CompileStructure>& patches, c
 	}
 	if (patchesOut.empty())
 	{
-		printf_s("No compilable data found in any patch!\n");
+		printf("No compilable data found in any patch!\n");
 		return false;
 	}
 	if (patchesOut.size() == upToDate)
@@ -854,7 +868,7 @@ bool BuildLibraries(const string& path, const vector<CompileObject>& libraries, 
 {
 	if (libraries.empty())
 	{
-		printf_s("No libraries to build!\n");
+		printf("No libraries to build!\n");
 		return true;
 	}
 		
@@ -874,7 +888,7 @@ bool BuildLibraries(const string& path, const vector<CompileObject>& libraries, 
 	}
 	if (libsOut.empty())
 	{
-		printf_s("No compilable data found in any library!\n");
+		printf("No compilable data found in any library!\n");
 		return false;
 	}
 	if (libsOut.size() == upToDate)
@@ -928,22 +942,22 @@ void MoveData(const string& directory, const string& output, const string& folde
 					{
 					case ASK:
 					{
-						printf_s("The file %s has been modified, do you want to override it?\n", outputFile.c_str());
-						printf_s("You select a default setting by using the \"-assets-override\" or \"-assets-keep\" options\n");
-						printf_s("(Yes: Y) (No: N)\n");
+						printf("The file %s has been modified, do you want to override it?\n", outputFile.c_str());
+						printf("You select a default setting by using the \"-assets-override\" or \"-assets-keep\" options\n");
+						printf("(Yes: Y) (No: N)\n");
 						char response = getchar();
 						if (response != 'y' && response != 'Y')
 						{
-							printf_s("    The file %s was kept\n", outputFile.c_str());
+							printf("    The file %s was kept\n", outputFile.c_str());
 							continue;
 						}
 						break;
 					}
 					case OVERRIDE:
-						printf_s("The file %s was overriden\n", outputFile.c_str());
+						printf("The file %s was overriden\n", outputFile.c_str());
 						break;
 					case KEEP:
-						printf_s("The file %s was kept\n", outputFile.c_str());
+						printf("The file %s was kept\n", outputFile.c_str());
 						continue;
 					}
 				}
@@ -969,36 +983,34 @@ bool CheckIfInstalled()
 
 bool Install()
 {
-	if (!filesystem::exists(BUILD_SETTINGS_FILE))
-	{
-		printf_s("Couldn't install, the default build settings file is missing!");
-		return false;
-	}
 	if (!filesystem::exists(SETTINGS_FILE))
 	{
-		printf_s("Couldn't install, the build project doesn't have a settings.h file!");
+		printf("Couldn't install, the build project doesn't have a settings.h file!\n");
 		return false;
 	}
 	if (!FolderCreate(BUILDER_DIR))
 		return false;
 
-	std::error_code ec;
-	if (!filesystem::copy_file(BUILD_SETTINGS_FILE, BUILD_SETTINGS_PATH, filesystem::copy_options::overwrite_existing, ec))
-	{
-		printf_s("Couldn't install!");
-		printf_s("    Error copying file %s to %s (%s)\n", BUILD_SETTINGS_FILE, BUILD_SETTINGS_PATH.c_str(), ec.message().c_str());
-		return false;
-	}
-
-	printf_s("Installation complete!");
+    FILE* file = fopen(BUILD_SETTINGS_PATH.c_str(), "w");
+    if (!file)
+    {
+        printf("Couldn't create build settings file at %s!\n", BUILD_SETTINGS_PATH.c_str());
+        return false;
+    }
+    if (fwrite(BUILD_SETTINGS, sizeof(char), sizeof(BUILD_SETTINGS) - 1, file) != sizeof(BUILD_SETTINGS) - 1)
+    {
+        printf("Couldn't create build settings file correctly at %s!\n", BUILD_SETTINGS_PATH.c_str());
+        return false;
+    }
+	printf("Installation complete!\n");
 	return true;
 }
 bool Build() 
 {
 	if (!CheckIfInstalled())
 	{
-		printf_s("Couldn't build, it's not installed!");
-		printf_s("    Use the -install command to correctly setup a build");
+		printf("Couldn't build, it's not installed!\n");
+		printf("    Use the -install command to correctly setup a build\n");
 		return false;
 	}
 
@@ -1009,59 +1021,59 @@ bool Build()
 
 	FileCopy(PATH_FORMAT(SETTINGS_FILE), PATH_FORMAT(PathConcat(BUILD_DIR, SETTINGS_NAME)));
 
-	printf_s("--- LOADING DATA ---\n");
+	printf("--- LOADING DATA ---\n");
 	if (whitelistLibs && !LoadDataFile(SETTINGS_LIBRARIES, libraryData))
 		return false;
 	if (whitelistAssets && !LoadDataFile(SETTINGS_ASSETS, assetsData))
 		return false;
 
-	printf_s("--- COMPILE DATA ---\n");
-	printf_s("- GLOBALS -\n");
+	printf("--- COMPILE DATA ---\n");
+	printf("- GLOBALS -\n");
 	CompileStructure global;
 	GetFolderCompilationData(GLOBAL_DIR, global);
 
-	printf_s("- PATCHES -\n");
+	printf("- PATCHES -\n");
 	vector<CompileStructure> patches;
 	if (!GetPatchesCompilationData(PATCH_DIR, patches))
 		return false;
 
-	printf_s("- LIBRARIES -\n");
+	printf("- LIBRARIES -\n");
 	vector<CompileObject> libraries;
 	GetLibrariesCompilationData(LIB_DIR, libraries);
 
-	printf_s("--- BUILD SCRIPT ---\n");
-	string buildScript = "@ECHO OFF\n";
+	printf("--- BUILD SCRIPT ---\n");
+    string buildScript;
 	string projectDir = AddScriptSettings(BUILD_SETTINGS_PATH, buildScript);
 	if (projectDir.empty())
 		return false;
 
-	printf_s("- PATCHES -\n");
+	printf("- PATCHES -\n");
 	if (!BuildPatches(PROJECT_PATCH_DIR(projectDir), patches, global, buildScript))
 		return false;
-	printf_s("- LIBRARIES -\n");
+	printf("- LIBRARIES -\n");
 	if (!BuildLibraries(PROJECT_LIB_DIR(projectDir), libraries, buildScript))
 		return false;
 
-	printf_s("--- CREATING SCRIPT ---\n");
+	printf("--- CREATING SCRIPT ---\n");
 	string script = SCRIPT_PATH("build");
 	if (!CreateScript(script, buildScript))
 		return false;
 
-	printf_s("--- MOVING DATA ---\n");
+	printf("--- MOVING DATA ---\n");
 	MoveData(ASSETS_DIR, PROJECT_ASSETS_DIR(projectDir));
 
 	SaveInstallLog(BUILD_INSTALL_LOG_PATH);
 
-	printf_s("--- BUILD PROCESS ---\n");
-	system((PATH_FORMAT(script)).c_str());
+	printf("--- BUILD PROCESS ---\n");
+    SCRIPT_RUN(script);
 	return true;
 }
 bool Clear(bool log = false)
 {
 	if (!CheckIfInstalled())
 	{
-		printf_s("Couldn't clear, it's not installed!");
-		printf_s("    Use the -install command to correctly setup a build");
+		printf("Couldn't clear, it's not installed!");
+		printf("    Use the -install command to correctly setup a build");
 		return false;
 	}
 
@@ -1069,15 +1081,15 @@ bool Clear(bool log = false)
 		return false;
 
 	if (log)
-		printf_s("Cleared build data!\n");
+		printf("Cleared build data!\n");
 	return true;
 }
 bool Uninstall()
 {
 	if (!CheckIfInstalled())
 	{
-		printf_s("Couldn't uninstall, it's not installed!");
-		printf_s("    Use the -install command to correctly setup a build");
+		printf("Couldn't uninstall, it's not installed!");
+		printf("    Use the -install command to correctly setup a build");
 		return false;
 	}
 
@@ -1092,13 +1104,13 @@ bool Uninstall()
 			{
 				if (!FileCompare(installLog[log].second, installedFile))
 				{
-					printf_s("The file %s has been modified, do you want to remove it?\n", installedFile.c_str());
-					printf_s("(Yes: Y) (No: N)\n");
+					printf("The file %s has been modified, do you want to remove it?\n", installedFile.c_str());
+					printf("(Yes: Y) (No: N)\n");
 					char response[64];
-					scanf_s("%s", response, 64);
+					scanf("%s", response);
 					if (response[0] != 'y' && response[0] != 'Y')
 					{
-						printf_s("Kept file: %s\n", installedFile.c_str());
+						printf("Kept file: %s\n", installedFile.c_str());
 						continue;
 					}
 				}
@@ -1134,19 +1146,19 @@ bool Rebuild()
 }
 void Help()
 {
-	printf_s("-install \"Patch Dir\" -> set up a build project\n");
-	printf_s("-build \"Patch Dir\" -> build only the modified files in the patch\n");
-	printf_s("-rebuild \"Patch Dir\" -> build the patch from scratch\n");
-	printf_s("    -whitelist-libs -> ignore any folder in \"Libraries\" that is not specified in \"Libraries\\whitelist.txt\"\n");
-	printf_s("    -whitelist-assets -> ignore any file in \"Assets\" that is not specified in \"Assets\\whitelist.txt\"\n");
-	printf_s("    -whitelist-all -> activate all whitelist functionalities\n");
-	printf_s("    -assets-override -> when a conflict appears when moving assets, the project asset gets automatically overriden\n");
-	printf_s("    -assets-keep -> when a conflict appears when moving assets, the asset is not moved keeping the project asset\n");
-	printf_s("-clear \"Patch Dir\" -> clear all build data (deletes \"build\" folder)\n");
-	printf_s("-uninstall \"Patch Dir\" -> remove the patch completely from the CTRMap project\n");
-	printf_s("    -keep-settings -> don't delete the build settings file when uninstalling\n");
-	printf_s("\n-custom-build \"Custom Build Path\" -> can be added to any command to specify a non-default Builder folder where the build settings are stored\n");
-	printf_s("\n-pause -> can be added to any command to pause the program before exiting\n");
+	printf("-install \"Patch Dir\" -> set up a build project\n");
+	printf("-build \"Patch Dir\" -> build only the modified files in the patch\n");
+	printf("-rebuild \"Patch Dir\" -> build the patch from scratch\n");
+	printf("    -whitelist-libs -> ignore any folder in \"Libraries\" that is not specified in \"Libraries\\whitelist.txt\"\n");
+	printf("    -whitelist-assets -> ignore any file in \"Assets\" that is not specified in \"Assets\\whitelist.txt\"\n");
+	printf("    -whitelist-all -> activate all whitelist functionalities\n");
+	printf("    -assets-override -> when a conflict appears when moving assets, the project asset gets automatically overriden\n");
+	printf("    -assets-keep -> when a conflict appears when moving assets, the asset is not moved keeping the project asset\n");
+	printf("-clear \"Patch Dir\" -> clear all build data (deletes \"build\" folder)\n");
+	printf("-uninstall \"Patch Dir\" -> remove the patch completely from the CTRMap project\n");
+	printf("    -keep-settings -> don't delete the build settings file when uninstalling\n");
+	printf("\n-custom-build \"Custom Build Path\" -> can be added to any command to specify a non-default Builder folder where the build settings are stored\n");
+	printf("\n-pause -> can be added to any command to pause the program before exiting\n");
 }
 
 #define INSTALL_COMMAND "-install"
@@ -1163,20 +1175,19 @@ void Help()
 #define CUSTOM_BUILD_COMMAND "-custom-build"
 #define PAUSE_COMMAND "-pause"
 
-#define RETURN if (pause) { printf("\nPress Enter to continue...\n"); {char dummy = getchar();} } return 0
+#define RETURN if (pause) { printf("\nPress Enter to continue...\n"); {getchar();} } return 0
 int main(int argc, char* argv[])
 {
-#if _DEBUG
+	// mainDir = "..\\Code\\PW2Code";
+	// builderDir = "..\\CTRMap\\PW2\\pw2";
+	// customBuild = (mainDir != builderDir);
+	// whitelistLibs = true;
+	// whitelistAssets = true;
+	// keepSettings = true;
+	// assetsHandling = ASK;
+	// Build();
+    // return 0;
 
-	mainDir = "..\\Code\\PW2Code";
-	builderDir = "..\\CTRMap\\PW2\\pw2";
-	customBuild = (mainDir != builderDir);
-	whitelistLibs = true;
-	whitelistAssets = true;
-	keepSettings = true;
-	assetsHandling = ASK;
-	Build();
-#else
 	if (argc > 1)
 	{
 		for (int arg = 2; arg < argc; ++arg)
@@ -1201,7 +1212,7 @@ int main(int argc, char* argv[])
 				++arg;
 				if (arg >= argc || argv[arg][0] == '-')
 				{
-					printf_s("You need to specify a directory with the build settings for the custom build!\n");
+					printf("You need to specify a directory with the build settings for the custom build!\n");
 					RETURN;
 				}
 				builderDir = argv[arg];
@@ -1218,7 +1229,7 @@ int main(int argc, char* argv[])
 
 		if (mainDir.empty())
 		{
-			printf_s("You need to specify a directory to build!\n");
+			printf("You need to specify a directory to build!\n");
 			RETURN;
 		}
 
@@ -1242,7 +1253,6 @@ int main(int argc, char* argv[])
 	}
 	else
 		Help();
-#endif
 
 	RETURN;
 }
