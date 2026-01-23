@@ -1,33 +1,12 @@
 # PW2Builder
 Pokémon Generation 5 PMC code injection patch builder  
 
-## How to install
-- Install [Java](https://www.java.com/es/download/manual.jsp)
-- Install [Git](https://git-scm.com/downloads)
-- This builder attaches to your CTRMap project, if you don't already have one you will need to set up that first:
-  - Install [CTRMap-CE](https://github.com/ds-pokemon-hacking/CTRMap-CE/releases)
-  - Install [CTRMapV](https://github.com/ds-pokemon-hacking/CTRMapV/releases)
-  - Create your CTRMap project
-  - Install [PMC](https://github.com/ds-pokemon-hacking/PMC/releases) on to your project (you can follow this [guide](https://ds-pokemon-hacking.github.io/docs/generation-v/guides/bw_b2w2-code_injection/#setting-up-the-environment))
-- Download the latest release of PW2Builder (if you are not using Windows you will have to build your own executable with CMake and put it in the ``Builder`` folder)
-- Download [ARM GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
-``Note: If you are in windows download "arm-gnu-toolchain-14.3.rel1-mingw-w64-i686-arm-none-eabi.exe"``
+## Is this for you?
+This builder is meant to ease the compilation and linking of big PMC code injection patches, but it can also be useful to build smaller setups and manage NARC changes.  
+It can also be helpful to debug hooks since it automatically outputs CTRMap linking logs.  
+In short this builder should reduce your time typing arm-none-eabi commands and converting *.elf* files into *.dll*s, to give you more time to code and play Pokémon.  
 
-## How to use
-To build a patch you first need to create a build project
-The project file structure is as follows:
-  - ``Build Project Name``
-    - ``Assets`` <- files the patches will insert into the ROMs filesystem
-      - ``whitelist.txt`` <- defines the assets that will be inserted depending on the setting definitions
-    - ``Externals`` <- external libraries like "NitroKernel" or "ExtLib"
-    - ``Global`` <- code that will be shared between patches
-    - ``Headers`` <- header files to include in any file
-    - ``Patches`` <- folders containig the code for each patch
-    - ``Libraries`` <- code to be loaded dynamically by the patches
-      - ``whitelist.txt`` <- defines the library folders that will be built depending on the setting definitions
-    - ``ESDB.yml`` <- list of symbols that pair the game functions with their location in RAM
-    - ``settings.h`` <- definitions to allow customization when installing the patches
-
+## Features
 ### Compilable Files
 This builder uses PMC so it can compile *.cpp*, *.c* and *.S* files, and turn them into a *.dll* files  
 ### Whitelist Sintax
@@ -77,10 +56,40 @@ Once your patch is done you have the following commands when running the program
 - ``custom-build`` "Custom Build Path" -> can be added to any command to specify a non-default Builder folder where the build settings are stored
 - ``-pause`` -> can be added to any command to pause the program before exiting
 
-### Installation Set Up
-After using the ``-install`` command, go to the newly created ``Builder`` folder in your build project  
+## How to build
+In order to get an executable is as running the ``Builder.cpp`` file through a C++ compiler, make sure the flags match:
+``g++ Builder.cpp -o PW2Builder -Wall -Wextra -pedantic -Werror -std=c++20``
+
+## How to create a code injection ready CTRMap project
+- Install [Java](https://www.java.com/es/download/manual.jsp)
+- Install [Git](https://git-scm.com/downloads)
+- This builder attaches to your CTRMap project, if you don't already have one you will need to set up that first:
+  - Install [CTRMap-CE](https://github.com/ds-pokemon-hacking/CTRMap-CE/releases)
+  - Install [CTRMapV](https://github.com/ds-pokemon-hacking/CTRMapV/releases)
+  - Create your CTRMap project
+  - Install [PMC](https://github.com/ds-pokemon-hacking/PMC/releases) on to your project (you can follow this [guide](https://ds-pokemon-hacking.github.io/docs/generation-v/guides/bw_b2w2-code_injection/#setting-up-the-environment))
+- Download [ARM GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (if you are not using Windows this will most likely be available through your packet manager)
+``Note: If you are on Windows download "arm-gnu-toolchain-14.3.rel1-mingw-w64-i686-arm-none-eabi.exe"``  
+
+## How set up a PW2Builder project
+To build a patch you first need to create a build project (Check [PW2Code](https://github.com/Paideieitor/PW2Code) if you need an example of how any of the features work)  
+The project file structure is as follows:
+  - ``Build Project Name``
+    - ``Assets`` <- files the patches will insert into the ROMs filesystem
+      - ``whitelist.txt`` <- defines the assets that will be inserted depending on the setting definitions
+    - ``Externals`` <- external libraries like "NitroKernel" or "ExtLib"
+    - ``Global`` <- code that will be shared between patches
+    - ``Headers`` <- header files to include in any file
+    - ``Patches`` <- folders containig the code for each patch
+    - ``Libraries`` <- code to be loaded dynamically by the patches
+      - ``whitelist.txt`` <- defines the library folders that will be built depending on the setting definitions
+    - ``ESDB.yml`` <- list of symbols that pair the game functions with their location in RAM
+    - ``settings.h`` <- definitions to allow customization when installing the patches
+
+### How to install a PW2Builder project
+Use the ``-install`` command on your project, then go to the newly created ``Builder`` folder in your project  
 - Open ``Builder\buildSettings.txt``
-  - Write the path to your CTRMap project after ``SET PROJECT_DIR=`` (Ex. ``SET PROJECT_DIR=MyFolder\MyCTRMapProject\``)
-  - Write the path to your CTRMap.jar file after ``SET CTRMAP_DIR=`` (Ex. ``SET CTRMAP_DIR=MyFolder\CTRMap\``)
-  - Write the path to your ARM GNU Toolchain bin folder after ``SET ARM_NONE_EABI_DIR=`` (leave like it is if you set that folder in the systems path)
-  - Write the path to your Java after ``SET JAVA_DIR=`` (leave like it is if you set that folder in the systems path)
+  - Write the path to your CTRMap project after ``PROJECT_DIR=`` (Ex. ``PROJECT_DIR=MyFolder\MyCTRMapProject\``)
+  - Write the path to your CTRMap.jar file after ``CTRMAP_DIR=`` (Ex. ``CTRMAP_DIR=MyFolder\CTRMap\``)
+  - Write the path to your ARM GNU Toolchain bin folder after ``ARM_NONE_EABI_DIR=`` (leave like it is if you set that folder in the systems path)
+  - Write the path to your Java after ``JAVA_DIR=`` (leave like it is if you set that folder in the systems path)
