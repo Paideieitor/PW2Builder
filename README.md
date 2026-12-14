@@ -41,20 +41,20 @@ This is useful if you want to be able to activate and desavtivate features of yo
 
 ## Functionality
 Once your patch is done you have the following commands when running the program:  
-- ``-install "Patch Dir"`` -> set up a build project
-- ``-build "Patch Dir"`` -> build only the modified files in the patch
-- ``-rebuild "Patch Dir"`` -> build the patch from scratch
-  - ``-whitelist-libs`` -> ignore any folder in "Libraries" that is not specified in "Libraries/whitelist.txt"
-  - ``-whitelist-assets`` -> ignore any file in "Assets" that is not specified in "Assets/whitelist.txt"
-  - ``-whitelist-all`` -> activate all whitelist functionalities
-  - ``-assets-override`` -> when a conflict appears when moving assets, the project asset gets automatically overriden
-  - ``-assets-keep`` -> when a conflict appears when moving assets, the asset is not moved keeping the project asset
-- ``-clear "Patch Dir"`` -> clear all build data (deletes "build" folder)
-- ``-uninstall "Patch Dir"`` -> remove the patch completely from the CTRMap project
-  - ``-keep-settings`` -> don't delete the build settings file when uninstalling  
+- ``--install "Patch Dir"`` -> set up a build project
+- ``--build "Patch Dir"`` -> build only the modified files in the patch
+- ``--rebuild "Patch Dir"`` -> build the patch from scratch
+  - ``--whitelist-libs`` -> ignore any folder in "Libraries" that is not specified in "Libraries/whitelist.txt"
+  - ``--whitelist-assets`` -> ignore any file in "Assets" that is not specified in "Assets/whitelist.txt"
+  - ``--whitelist-all`` -> activate all whitelist functionalities
+  - ``--assets-override`` -> when a conflict appears when moving assets, the project asset gets automatically overriden
+  - ``--assets-keep`` -> when a conflict appears when moving assets, the asset is not moved keeping the project asset
+- ``--clear "Patch Dir"`` -> clear all build data (deletes "build" folder)
+- ``--uninstall "Patch Dir"`` -> remove the patch completely from the CTRMap project
+  - ``--keep-settings`` -> don't delete the build settings file when uninstalling  
   
-- ``custom-build`` "Custom Build Path" -> can be added to any command to specify a non-default Builder folder where the build settings are stored
-- ``-pause`` -> can be added to any command to pause the program before exiting
+- ``--custom-build`` "Custom Build Path" -> can be added to any command to specify a non-default Builder folder where the build settings are stored
+- ``--pause`` -> can be added to any command to pause the program before exiting
 
 ## How to build
 In order to get an executable is as running the ``Builder.cpp`` file through a C++ compiler, make sure the flags match:
@@ -87,7 +87,7 @@ The project file structure is as follows:
     - ``settings.h`` <- definitions to allow customization when installing the patches
 
 ### How to install a PW2Builder project
-Use the ``-install`` command on your project, then go to the newly created ``Builder`` folder in your project  
+Use the ``--install`` command on your project, then go to the newly created ``Builder`` folder in your project  
 - Open ``Builder\buildSettings.txt``
   - Write the path to your CTRMap project after ``PROJECT_DIR=`` (Ex. ``PROJECT_DIR=MyFolder\MyCTRMapProject\``)
   - Write the path to your CTRMap.jar file after ``CTRMAP_DIR=`` (Ex. ``CTRMAP_DIR=MyFolder\CTRMap\``)

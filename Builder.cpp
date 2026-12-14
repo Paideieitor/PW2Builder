@@ -943,7 +943,7 @@ void MoveData(const string& directory, const string& output, const string& folde
 					case ASK:
 					{
 						printf("The file %s has been modified, do you want to override it?\n", outputFile.c_str());
-						printf("You select a default setting by using the \"-assets-override\" or \"-assets-keep\" options\n");
+						printf("You select a default setting by using the \"i--assets-override\" or \"i--assets-keep\" options\n");
 						printf("(Yes: Y) (No: N)\n");
 						char response = getchar();
 						if (response != 'y' && response != 'Y')
@@ -1010,7 +1010,7 @@ bool Build()
 	if (!CheckIfInstalled())
 	{
 		printf("Couldn't build, it's not installed!\n");
-		printf("    Use the -install command to correctly setup a build\n");
+		printf("    Use the --install command to correctly setup a build\n");
 		return false;
 	}
 
@@ -1073,7 +1073,7 @@ bool Clear(bool log = false)
 	if (!CheckIfInstalled())
 	{
 		printf("Couldn't clear, it's not installed!");
-		printf("    Use the -install command to correctly setup a build");
+		printf("    Use the --install command to correctly setup a build");
 		return false;
 	}
 
@@ -1089,7 +1089,7 @@ bool Uninstall()
 	if (!CheckIfInstalled())
 	{
 		printf("Couldn't uninstall, it's not installed!");
-		printf("    Use the -install command to correctly setup a build");
+		printf("    Use the --install command to correctly setup a build");
 		return false;
 	}
 
@@ -1146,48 +1146,38 @@ bool Rebuild()
 }
 void Help()
 {
-	printf("-install \"Patch Dir\" -> set up a build project\n");
-	printf("-build \"Patch Dir\" -> build only the modified files in the patch\n");
-	printf("-rebuild \"Patch Dir\" -> build the patch from scratch\n");
-	printf("    -whitelist-libs -> ignore any folder in \"Libraries\" that is not specified in \"Libraries\\whitelist.txt\"\n");
-	printf("    -whitelist-assets -> ignore any file in \"Assets\" that is not specified in \"Assets\\whitelist.txt\"\n");
-	printf("    -whitelist-all -> activate all whitelist functionalities\n");
-	printf("    -assets-override -> when a conflict appears when moving assets, the project asset gets automatically overriden\n");
-	printf("    -assets-keep -> when a conflict appears when moving assets, the asset is not moved keeping the project asset\n");
-	printf("-clear \"Patch Dir\" -> clear all build data (deletes \"build\" folder)\n");
-	printf("-uninstall \"Patch Dir\" -> remove the patch completely from the CTRMap project\n");
-	printf("    -keep-settings -> don't delete the build settings file when uninstalling\n");
-	printf("\n-custom-build \"Custom Build Path\" -> can be added to any command to specify a non-default Builder folder where the build settings are stored\n");
-	printf("\n-pause -> can be added to any command to pause the program before exiting\n");
+	printf("--install \"Patch Dir\" -> set up a build project\n");
+	printf("--build \"Patch Dir\" -> build only the modified files in the patch\n");
+	printf("--rebuild \"Patch Dir\" -> build the patch from scratch\n");
+	printf("    --whitelist-libs -> ignore any folder in \"Libraries\" that is not specified in \"Libraries\\whitelist.txt\"\n");
+	printf("    --whitelist-assets -> ignore any file in \"Assets\" that is not specified in \"Assets\\whitelist.txt\"\n");
+	printf("    --whitelist-all -> activate all whitelist functionalities\n");
+	printf("    --assets-override -> when a conflict appears when moving assets, the project asset gets automatically overriden\n");
+	printf("    --assets-keep -> when a conflict appears when moving assets, the asset is not moved keeping the project asset\n");
+	printf("--clear \"Patch Dir\" -> clear all build data (deletes \"build\" folder)\n");
+	printf("--uninstall \"Patch Dir\" -> remove the patch completely from the CTRMap project\n");
+	printf("    --keep-settings -> don't delete the build settings file when uninstalling\n");
+	printf("\n--custom-build \"Custom Build Path\" -> can be added to any command to specify a non-default Builder folder where the build settings are stored\n");
+	printf("\n--pause -> can be added to any command to pause the program before exiting\n");
 }
 
-#define INSTALL_COMMAND "-install"
-#define BUILD_COMMAND "-build"
-#define REBUILD_COMMAND "-rebuild"
-	#define WHITELIST_ALL_COMMAND "-whitelist-all"
-	#define WHITELIST_LIBS_COMMAND "-whitelist-libs"
-	#define WHITELIST_ASSETS_COMMAND "-whitelist-assets"
-	#define ASSETS_OVERRIDE_COMMAND "-assets-override"
-	#define ASSETS_KEEP_COMMAND "-assets-keep"
-#define CLEAR_COMMAND "-clear"
-#define UNINSTALL_COMMAND "-uninstall"
-	#define KEEP_SETTINGS_COMMAND "-keep-settings"
-#define CUSTOM_BUILD_COMMAND "-custom-build"
-#define PAUSE_COMMAND "-pause"
+#define INSTALL_COMMAND "--install"
+#define BUILD_COMMAND "--build"
+#define REBUILD_COMMAND "--rebuild"
+	#define WHITELIST_ALL_COMMAND "--whitelist-all"
+	#define WHITELIST_LIBS_COMMAND "--whitelist-libs"
+	#define WHITELIST_ASSETS_COMMAND "--whitelist-assets"
+	#define ASSETS_OVERRIDE_COMMAND "--assets-override"
+	#define ASSETS_KEEP_COMMAND "--assets-keep"
+#define CLEAR_COMMAND "--clear"
+#define UNINSTALL_COMMAND "--uninstall"
+	#define KEEP_SETTINGS_COMMAND "--keep-settings"
+#define CUSTOM_BUILD_COMMAND "--custom-build"
+#define PAUSE_COMMAND "--pause"
 
 #define RETURN if (pause) { printf("\nPress Enter to continue...\n"); {getchar();} } return 0
 int main(int argc, char* argv[])
 {
-	// mainDir = "..\\Code\\PW2Code";
-	// builderDir = "..\\CTRMap\\PW2\\pw2";
-	// customBuild = (mainDir != builderDir);
-	// whitelistLibs = true;
-	// whitelistAssets = true;
-	// keepSettings = true;
-	// assetsHandling = ASK;
-	// Build();
-    // return 0;
-
 	if (argc > 1)
 	{
 		for (int arg = 2; arg < argc; ++arg)
